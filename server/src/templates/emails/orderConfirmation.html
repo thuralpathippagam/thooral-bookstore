@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Confirmed - #{{orderNumber}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8f5ef;font-family:'Noto Sans Tamil',Arial,sans-serif;color:#172554;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8f5ef;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:660px;background-color:#ffffff;border:1px solid #e8e2d8;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#172554;padding:20px 28px;border-bottom:4px solid #c99935;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="56" valign="middle">
+                    <img src="{{logoUrl}}" alt="தூறல் பதிப்பகம்" width="48" height="48" style="display:block;width:48px;height:48px;object-fit:contain;background-color:#ffffff;border-radius:8px;padding:3px;" />
+                  </td>
+                  <td valign="middle" style="padding-left:14px;">
+                    <div style="color:#ffffff;font-size:18px;font-weight:800;">தூறல் பதிப்பகம் | Thooral Pathippagam</div>
+                    <div style="color:#e6a84a;font-size:12px;margin-top:2px;">ஆர்டர் உறுதிப்படுத்தல் (Order Confirmation)</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 12px;font-size:22px;color:#172554;">உங்கள் ஆர்டர் உறுதிசெய்யப்பட்டது!</h1>
+              <p style="margin:0 0 10px;font-size:15px;">வணக்கம் <strong>{{customerName}}</strong>,</p>
+              <p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#334155;">உங்கள் கட்டணம் வெற்றிகரமாகப் பெறப்பட்டு ஆர்டர் <strong>#{{orderNumber}}</strong> உறுதிசெய்யப்பட்டது.</p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:20px;">
+                <thead>
+                  <tr style="background-color:#fbf8f2;border-bottom:2px solid #e8e2d8;">
+                    <th style="padding:10px;text-align:left;font-size:13px;color:#172554;">நூல் / Book</th>
+                    <th style="padding:10px;text-align:center;font-size:13px;color:#172554;">எண்ணிக்கை</th>
+                    <th style="padding:10px;text-align:right;font-size:13px;color:#172554;">தொகை</th>
+                  </tr>
+                </thead>
+                <tbody>{{orderRows}}</tbody>
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#fbf8f2;border:1px solid #e8e2d8;border-radius:8px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:14px 16px;font-size:14px;line-height:1.8;">
+                    இடைத்தொகை (Subtotal): <strong>{{subtotal}}</strong><br />
+                    தள்ளுபடி (Discount): <strong>{{discount}}</strong><br />
+                    விநியோகக் கட்டணம் (Shipping): <strong>{{shippingFee}}</strong><br />
+                    <span style="font-size:17px;color:#172554;">மொத்தம் (Total): <strong>{{totalAmount}}</strong></span>
+                  </td>
+                </tr>
+              </table>
+
+              <h3 style="margin:0 0 6px;font-size:15px;color:#172554;">விநியோக முகவரி (Shipping Address)</h3>
+              <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">{{shippingAddress}}</p>
+              <p style="margin:0;font-size:14px;color:#475569;">{{deliveryMessage}}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 28px;background-color:#fbf8f2;border-top:1px solid #e8e2d8;font-size:12px;color:#64748b;">நன்றி — <strong>தூறல் பதிப்பகம் (Thooral Pathippagam)</strong></td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

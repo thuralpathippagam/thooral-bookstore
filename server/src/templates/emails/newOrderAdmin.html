@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Order Received - #{{orderNumber}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8f5ef;font-family:'Noto Sans Tamil',Arial,sans-serif;color:#172554;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8f5ef;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:660px;background-color:#ffffff;border:1px solid #e8e2d8;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#172554;padding:20px 28px;border-bottom:4px solid #c99935;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="56" valign="middle">
+                    <img src="{{logoUrl}}" alt="Thooral Pathippagam" width="48" height="48" style="display:block;width:48px;height:48px;object-fit:contain;background-color:#ffffff;border-radius:8px;padding:3px;" />
+                  </td>
+                  <td valign="middle" style="padding-left:14px;">
+                    <div style="color:#ffffff;font-size:18px;font-weight:800;">Thooral Pathippagam — Admin Alert</div>
+                    <div style="color:#e6a84a;font-size:12px;margin-top:2px;">New Order #{{orderNumber}}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 12px;font-size:21px;color:#172554;">New Order Received</h1>
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#334155;">
+                Order <strong>#{{orderNumber}}</strong> has been paid and confirmed.<br />
+                <strong>Customer:</strong> {{customerName}}<br />
+                <strong>Email:</strong> {{customerEmail}}<br />
+                <strong>Phone:</strong> {{customerPhone}}
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:20px;">
+                <thead>
+                  <tr style="background-color:#fbf8f2;border-bottom:2px solid #e8e2d8;">
+                    <th style="padding:10px;text-align:left;font-size:13px;">Book</th>
+                    <th style="padding:10px;text-align:center;font-size:13px;">Qty</th>
+                    <th style="padding:10px;text-align:right;font-size:13px;">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>{{orderRows}}</tbody>
+              </table>
+
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.7;">
+                Subtotal: <strong>{{subtotal}}</strong><br />
+                Discount: <strong>{{discount}}</strong><br />
+                Shipping: <strong>{{shippingFee}}</strong><br />
+                <span style="font-size:17px;">Total: <strong>{{totalAmount}}</strong></span>
+              </p>
+
+              <h3 style="margin:0 0 6px;font-size:15px;">Shipping Address</h3>
+              <p style="margin:0 0 14px;font-size:14px;color:#334155;">{{shippingAddress}}</p>
+              <p style="margin:0;font-size:13px;color:#64748b;">Please review and process this order in the admin dashboard.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

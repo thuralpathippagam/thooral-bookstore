@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.tmp/
+.mongodb-data/
+.mongodb-existing/
+.env
+*.env
+.env.*
+!.env.example
+*.pem
+*.log
+.DS_Store
+docs/
+server/tests/

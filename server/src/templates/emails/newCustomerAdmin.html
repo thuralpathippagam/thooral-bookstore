@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Customer Registration</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8f5ef;font-family:'Noto Sans Tamil',Arial,sans-serif;color:#172554;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8f5ef;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e8e2d8;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#172554;padding:20px 28px;border-bottom:4px solid #c99935;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="54" valign="middle">
+                    <img src="{{logoUrl}}" alt="Thooral Pathippagam" width="46" height="46" style="display:block;width:46px;height:46px;object-fit:contain;background-color:#ffffff;border-radius:8px;padding:3px;" />
+                  </td>
+                  <td valign="middle" style="padding-left:14px;">
+                    <div style="color:#ffffff;font-size:17px;font-weight:800;">Thooral Pathippagam — Admin Alert</div>
+                    <div style="color:#e6a84a;font-size:12px;margin-top:2px;">New Customer Registration</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 12px;font-size:21px;color:#172554;">New Customer Registered</h1>
+              <p style="margin:0 0 16px;font-size:15px;color:#334155;">A new customer has created an account on Thooral Pathippagam.</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#fbf8f2;border:1px solid #e8e2d8;border-radius:8px;margin-bottom:18px;">
+                <tr>
+                  <td style="padding:14px 16px;font-size:14px;line-height:1.8;">
+                    <strong>Name:</strong> {{customerName}}<br />
+                    <strong>Email:</strong> {{customerEmail}}<br />
+                    <strong>Phone:</strong> {{customerPhone}}<br />
+                    <strong>Registered:</strong> {{registeredAt}}
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0;font-size:13px;color:#64748b;">The customer must verify their email before signing in.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
