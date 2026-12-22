@@ -3,6 +3,7 @@ import path from "path";
 import nodemailer from "nodemailer";
 import EmailLog from "../models/EmailLog";
 import SubscriptionSettings, { type IEmailNotificationEvents } from "../models/SubscriptionSettings";
+import { dispatchEmail } from "./emailService";
 
 export type MembershipEmailEvent = keyof IEmailNotificationEvents;
 
@@ -47,7 +48,10 @@ const createTransporter = () => {
 };
 
 const hasEmailCredentials = () =>
-  Boolean((process.env.SMTP_USER || process.env.EMAIL_USER) && (process.env.SMTP_PASS || process.env.EMAIL_PASS));
+  Boolean(
+    process.env.RESEND_API_KEY?.trim() ||
+      ((process.env.SMTP_USER || process.env.EMAIL_USER) && (process.env.SMTP_PASS || process.env.EMAIL_PASS))
+  );
 
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[ch] || ch));
@@ -369,19 +373,31 @@ export const sendMembershipEmail = async (payload: MembershipEmailPayload): Prom
     return { status: "skipped", error: "SMTP credentials not configured" };
   }
 
-  const transporter = createTransporter();
+  const useResend = Boolean(process.env.RESEND_API_KEY?.trim());
+  const transporter = useResend ? null : createTransporter();
   let lastError = "";
   let attempts = 0;
 
   for (let attempt = 1; attempt <= 3; attempt++) {
     attempts = attempt;
     try {
-      await transporter.sendMail({
-        from: `"${senderName}" <${senderEmail}>`,
-        to: email,
-        subject,
-        html,
-      });
+      if (useResend) {
+        await dispatchEmail({
+          senderName,
+          senderEmail,
+          to: email,
+          replyTo: supportEmail,
+          subject,
+          html,
+        });
+      } else {
+        await transporter!.sendMail({
+          from: `"${senderName}" <${senderEmail}>`,
+          to: email,
+          subject,
+          html,
+        });
+      }
 
       try {
         await EmailLog.create({

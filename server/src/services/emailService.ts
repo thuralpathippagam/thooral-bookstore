@@ -10,8 +10,62 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+export const hasAnyEmailConfig = (): boolean =>
+  Boolean(process.env.RESEND_API_KEY?.trim() || (process.env.EMAIL_USER && process.env.EMAIL_PASS));
+
+export const dispatchEmail = async (options: {
+  senderName?: string;
+  senderEmail?: string;
+  to: string | string[];
+  replyTo?: string;
+  subject: string;
+  html: string;
+}): Promise<void> => {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromName = (options.senderName?.trim() || "தூறல் பதிப்பகம்").replace(/"/g, "");
+
+  if (resendKey) {
+    const candidateEmail = process.env.EMAIL_FROM?.trim() || options.senderEmail?.trim() || "";
+    const isConsumerMailbox = /@(gmail|yahoo|outlook|hotmail)\.com$/i.test(candidateEmail);
+    const fromEmail = candidateEmail && !isConsumerMailbox ? candidateEmail : "noreply@thuralpathippagam.com";
+    const replyTo = options.replyTo || process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
+    const recipients = (Array.isArray(options.to) ? options.to : [options.to]).filter(Boolean);
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: `${fromName} <${fromEmail}>`,
+        to: recipients,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        subject: options.subject,
+        html: options.html,
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => "");
+      throw new Error(`Resend API error (${response.status}): ${errText}`);
+    }
+    return;
+  }
+
+  const smtpFrom = options.senderEmail?.trim() || process.env.EMAIL_USER;
+  await transporter.sendMail({
+    from: `"${fromName}" <${smtpFrom}>`,
+    to: options.to,
+    ...(options.replyTo ? { replyTo: options.replyTo } : {}),
+    subject: options.subject,
+    html: options.html,
+  });
+};
+
 export const verifyEmailTransport = async (): Promise<void> => {
   requireEmailConfig();
+  if (process.env.RESEND_API_KEY?.trim()) return;
   await transporter.verify();
 };
 
@@ -25,8 +79,8 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => (
 }[character] || character));
 
 const requireEmailConfig = (): void => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    throw new Error("Email configuration is incomplete: EMAIL_USER and EMAIL_PASS are required");
+  if (!hasAnyEmailConfig()) {
+    throw new Error("Email configuration is incomplete: RESEND_API_KEY or EMAIL_USER and EMAIL_PASS are required");
   }
 };
 
@@ -59,7 +113,7 @@ const getLogoUrl = (): string => process.env.EMAIL_LOGO_URL?.trim() || `${getFro
 
 export const sendContactNotification = async (contact: { name: string; email: string; subject: string; message: string }): Promise<void> => {
   const recipients = getAdminRecipients();
-  if (!recipients.length || !process.env.EMAIL_USER || !process.env.EMAIL_PASS) { console.warn("Contact email notification skipped: email configuration is incomplete"); return; }
+  if (!recipients.length || !hasAnyEmailConfig()) { console.warn("Contact email notification skipped: email configuration is incomplete"); return; }
   const template = await readEmailTemplate("contactNotification.html");
   const html = renderTemplate(template, {
     name: escapeHtml(contact.name),
@@ -67,8 +121,10 @@ export const sendContactNotification = async (contact: { name: string; email: st
     subject: escapeHtml(contact.subject),
     message: escapeHtml(contact.message).replace(/\r?\n/g, "<br />"),
   });
-  await transporter.sendMail({
-    from: `"தூறல் பதிப்பகம்" <${process.env.EMAIL_USER}>`, to: recipients, replyTo: contact.email,
+  await dispatchEmail({
+    senderName: "தூறல் பதிப்பகம்",
+    to: recipients,
+    replyTo: contact.email,
     subject: `புதிய தொடர்புச் செய்தி: ${contact.subject}`,
     html,
   });
@@ -91,8 +147,8 @@ export const sendVerificationEmail = async (
     logoUrl: getLogoUrl(),
   });
 
-  await transporter.sendMail({
-    from: `"தூறல் பதிப்பகம்" <${process.env.EMAIL_USER}>`,
+  await dispatchEmail({
+    senderName: "தூறல் பதிப்பகம்",
     to: email,
     subject: "தூறல் பதிப்பகம் - மின்னஞ்சல் உறுதிப்படுத்தல்",
     html,
@@ -108,8 +164,8 @@ export const sendPasswordResetOtp = async (email: string, name: string, otp: str
     logoUrl: getLogoUrl(),
   });
 
-  await transporter.sendMail({
-    from: `"தூறல் பதிப்பகம்" <${process.env.EMAIL_USER}>`,
+  await dispatchEmail({
+    senderName: "தூறல் பதிப்பகம்",
     to: email,
     subject: "கடவுச்சொல் மீட்டமைப்பு குறியீடு",
     html,
@@ -123,8 +179,8 @@ export const sendPasswordResetSuccess = async (email: string, name: string): Pro
     name: escapeHtml(name),
     logoUrl: getLogoUrl(),
   });
-  await transporter.sendMail({
-    from: `"தூறல் பதிப்பகம்" <${process.env.EMAIL_USER}>`,
+  await dispatchEmail({
+    senderName: "தூறல் பதிப்பகம்",
     to: email,
     subject: "உங்கள் கடவுச்சொல் மாற்றப்பட்டது",
     html,
@@ -188,8 +244,8 @@ export const sendOrderConfirmationEmails = async (order: OrderEmailData): Promis
     logoUrl: getLogoUrl(),
   };
   const results = await Promise.allSettled([
-    transporter.sendMail({ from: `"Thooral Pathippagam" <${process.env.EMAIL_USER}>`, to: order.customerEmail, subject: `Order confirmed - #${values.orderNumber}`, html: renderTemplate(customerTemplate, values) }),
-    transporter.sendMail({ from: `"Thooral Pathippagam" <${process.env.EMAIL_USER}>`, to: adminRecipients, replyTo: order.customerEmail, subject: `New order received - #${values.orderNumber}`, html: renderTemplate(adminTemplate, values) }),
+    dispatchEmail({ senderName: "Thooral Pathippagam", to: order.customerEmail, subject: `Order confirmed - #${values.orderNumber}`, html: renderTemplate(customerTemplate, values) }),
+    dispatchEmail({ senderName: "Thooral Pathippagam", to: adminRecipients, replyTo: order.customerEmail, subject: `New order received - #${values.orderNumber}`, html: renderTemplate(adminTemplate, values) }),
   ]);
   const failures = results
     .map((result, index) => result.status === "rejected" ? `${index === 0 ? "customer" : "admin"}: ${String(result.reason)}` : null)
@@ -208,7 +264,7 @@ export const sendAdminRegistrationEmail = async (user: { name: string; email: st
     registeredAt: escapeHtml(new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
     logoUrl: getLogoUrl(),
   });
-  await transporter.sendMail({ from: `"Thooral Pathippagam" <${process.env.EMAIL_USER}>`, to: recipients, replyTo: user.email, subject: `New customer registered - ${user.name}`, html });
+  await dispatchEmail({ senderName: "Thooral Pathippagam", to: recipients, replyTo: user.email, subject: `New customer registered - ${user.name}`, html });
 };
 
 export const sendBookLaunchNotificationEmail = async (params: {
@@ -230,8 +286,8 @@ export const sendBookLaunchNotificationEmail = async (params: {
     bookUrl: escapeHtml(bookUrl),
     supportEmail: escapeHtml(supportEmail),
   });
-  await transporter.sendMail({
-    from: `"Thooral Pathippagam" <${process.env.EMAIL_USER}>`,
+  await dispatchEmail({
+    senderName: "Thooral Pathippagam",
     to: params.email,
     subject: `நூல் வெளியானது: ${params.bookTitle} | தூறல் பதிப்பகம்`,
     html,

@@ -110,6 +110,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+// Lightweight health check endpoint for uptime monitoring (bypasses rate limiter)
+app.get("/api/health", (_req: Request, res: Response) => {
+  res.status(200).json({ ok: true, status: "healthy" });
+});
+
 app.use(
   "/api",
   createRateLimiter({
