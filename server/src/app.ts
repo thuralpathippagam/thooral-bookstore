@@ -67,8 +67,8 @@ app.use(
 // Razorpay webhooks require the raw request body before express.json() parses it
 app.use("/api/webhooks", express.raw({ type: "application/json" }), webhookRoutes);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(cookieParser());
 app.use(morgan("dev"));
 
@@ -146,14 +146,13 @@ app.use("/api/content", contentRoutes);
 app.use("/api/membership", membershipRoutes);
 
 
-// Error handler for multer/cloudinary and other errors
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+// Error handler for multer/cloudinary, CORS, JSON parse, and unexpected errors
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   console.error("Unhandled Error:", err);
-  // Handle Cloudinary/multer-storage-cloudinary unexpected responses (e.g. 403)
   if (err && (err.name === "UnexpectedResponse" || err.http_code)) {
     return res.status(502).json({
       success: false,
-      message: err.message || "Upstream service error",
+      message: "Upstream media service error",
       http_code: err.http_code || 502,
     });
   }
@@ -162,8 +161,16 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     return res.status(400).json({ success: false, message: err.message });
   }
 
-  if (err && err.message) {
+  if (err && err.message === "Only image files (jpg, jpeg, png, webp) are allowed") {
     return res.status(400).json({ success: false, message: err.message });
+  }
+
+  if (err && err.message === "Origin is not allowed by CORS") {
+    return res.status(403).json({ success: false, message: "Origin is not allowed by CORS" });
+  }
+
+  if (err instanceof SyntaxError && "body" in err) {
+    return res.status(400).json({ success: false, message: "Invalid JSON payload" });
   }
 
   res.status(500).json({ success: false, message: "Internal server error" });

@@ -1,42 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://book-store-umber-two.vercel.app/</loc>
+    <loc>https://thuralpathippagam.com/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/books</loc>
+    <loc>https://thuralpathippagam.com/books</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/categories</loc>
+    <loc>https://thuralpathippagam.com/categories</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/diary-calendar</loc>
+    <loc>https://thuralpathippagam.com/diary-calendar</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/about</loc>
+    <loc>https://thuralpathippagam.com/membership</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://thuralpathippagam.com/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/contact</loc>
+    <loc>https://thuralpathippagam.com/contact</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/terms</loc>
+    <loc>https://thuralpathippagam.com/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://book-store-umber-two.vercel.app/privacy</loc>
+    <loc>https://thuralpathippagam.com/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>

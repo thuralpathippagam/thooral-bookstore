@@ -102,8 +102,8 @@ export const subscribeBookNotify = async (req: AuthRequest, res: Response): Prom
 
 export const getBookNotifyStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const queryEmail = typeof req.query.email === "string" ? req.query.email : "";
-    const email = (req.user?.email || queryEmail).trim().toLowerCase();
+    // Only evaluate status for the authenticated user's own session email to prevent email enumeration
+    const email = (req.user?.email || "").trim().toLowerCase();
     if (!email || !EMAIL_PATTERN.test(email)) {
       res.status(200).json({ success: true, subscribed: false });
       return;

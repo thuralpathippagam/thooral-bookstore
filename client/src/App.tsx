@@ -1,4 +1,5 @@
 ﻿import AppRoutes from "./routers/AppRoutes";
+import ErrorBoundary from "./components/common/ErrorBoundary";
 
 import { useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
@@ -12,7 +13,11 @@ const App = () => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname, hash]);
 
-  return <AppRoutes />;
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <AppRoutes />
+    </ErrorBoundary>
+  );
 };
 
 export default App;

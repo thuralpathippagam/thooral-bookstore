@@ -45,22 +45,12 @@ const BookDetailsContent = ({ id }: { id?: string }) => {
   const submitting = useRef(false);
 
   useEffect(() => {
-    if (!book?._id || !book.isUpcoming) return;
+    if (!book?._id || !book.isUpcoming || !user?.email) return;
     let active = true;
-    const savedGuestEmail = (() => {
-      try {
-        return localStorage.getItem(`thooral_notify_${book._id}`) || "";
-      } catch {
-        return "";
-      }
-    })();
-    const emailToCheck = user?.email || savedGuestEmail;
-    if (!emailToCheck) return;
-    void getBookNotifyStatus(book._id, emailToCheck)
+    void getBookNotifyStatus(book._id)
       .then((res) => {
         if (active && res.subscribed) {
           setNotifySubscribed(true);
-          if (res.email) setNotifyEmail(res.email);
           setNotifyMessage("இந்த நூல் வெளியிடப்படும்போது உங்களுக்கு மின்னஞ்சல் மூலம் அறிவிக்கப்படும்.");
         }
       })
@@ -262,7 +252,7 @@ const BookDetailsContent = ({ id }: { id?: string }) => {
                         வெளியிடும்போது அறிவிப்பு பெறுங்கள்
                       </Typography>
                     </Stack>
-                    {notifySubscribed ? (
+                    {(notifySubscribed || (!user?.email && Boolean((() => { try { return localStorage.getItem(`thooral_notify_${book._id}`); } catch { return ""; } })()))) ? (
                       <Alert severity="success" role="status" sx={{ py: 0.5 }}>
                         {notifyMessage || "இந்த நூல் வெளியிடப்படும்போது உங்களுக்கு மின்னஞ்சல் மூலம் அறிவிக்கப்படும்."}
                       </Alert>

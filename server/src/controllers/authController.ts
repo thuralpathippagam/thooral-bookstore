@@ -50,7 +50,16 @@ export const registerUser = async (
   try {
     const { name, email, phone, password } = req.body;
 
-    if (!name || !email || !phone || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof phone !== "string" ||
+      typeof password !== "string" ||
+      !name ||
+      !email ||
+      !phone ||
+      !password
+    ) {
       res.status(400).json({
         success: false,
         message: "Name, email, phone and password are required",
@@ -272,7 +281,7 @@ export const verifyEmailOtp = async (
   try {
     const { email, otp } = req.body;
 
-    if (!email || !otp) {
+    if (typeof email !== "string" || typeof otp !== "string" || !email || !otp) {
       res.status(400).json({
         success: false,
         message: "Email and OTP are required",
@@ -375,7 +384,7 @@ export const resendVerificationEmail = async (
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (typeof email !== "string" || !email) {
       res.status(400).json({
         success: false,
         message: "Email is required",
@@ -480,8 +489,14 @@ export const loginUser = async (
   try {
     const { email, password } = req.body;
 
-    // 1. Validate input
-    if (!email || !password) {
+    // 1. Validate input (strict string check + max password length to prevent NoSQL type-confusion & bcrypt DoS)
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password ||
+      password.length > 128
+    ) {
       res.status(400).json({
         success: false,
         message: "Email and password are required",

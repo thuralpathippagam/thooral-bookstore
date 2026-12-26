@@ -16,24 +16,32 @@ export const getDashboardOverview = async (req: AuthRequest, res: Response): Pro
     const isAdmin = req.user?.role === "admin";
     const canViewDashboard = isAdmin || Boolean(req.user?.permissions.includes("dashboard"));
     const canViewOrders = isAdmin || Boolean(req.user?.permissions.includes("orders"));
+    const canViewProducts = isAdmin || Boolean(req.user?.permissions.includes("products"));
+    const canViewCustomers = isAdmin || Boolean(req.user?.permissions.includes("customers"));
 
     const [bookCount, activeBookCount, categoryCount, customerCount, orderCount, lowStockCount, revenueResult, recentOrders, statusBreakdown] = await Promise.all([
-      Book.countDocuments(),
-      Book.countDocuments({ isActive: true }),
-      Category.countDocuments({ isActive: true }),
-      User.countDocuments({ role: "user" }),
-      Order.countDocuments({ $or: [{ paymentStatus: "paid" }, { orderStatus: { $ne: "pending" } }] }),
-      Book.countDocuments({ isActive: true, bookType: { $ne: "ebook" }, stock: { $lte: 5 } }),
+      canViewProducts || canViewDashboard ? Book.countDocuments() : Promise.resolve(0),
+      canViewProducts || canViewDashboard ? Book.countDocuments({ isActive: true }) : Promise.resolve(0),
+      canViewProducts || canViewDashboard ? Category.countDocuments({ isActive: true }) : Promise.resolve(0),
+      canViewCustomers || canViewDashboard ? User.countDocuments({ role: "user" }) : Promise.resolve(0),
+      canViewOrders || canViewDashboard
+        ? Order.countDocuments({ $or: [{ paymentStatus: "paid" }, { orderStatus: { $ne: "pending" } }] })
+        : Promise.resolve(0),
+      canViewProducts || canViewDashboard
+        ? Book.countDocuments({ isActive: true, bookType: { $ne: "ebook" }, stock: { $lte: 5 } })
+        : Promise.resolve(0),
       canViewDashboard
         ? Order.aggregate([{ $match: { paymentStatus: "paid" } }, { $group: { _id: null, total: { $sum: "$totalAmount" } } }])
         : Promise.resolve([]),
       canViewOrders
         ? Order.find().populate("user", "name email phone").sort({ createdAt: -1 }).limit(6)
         : Promise.resolve([]),
-      Order.aggregate([
-        { $match: { $or: [{ paymentStatus: "paid" }, { orderStatus: { $ne: "pending" } }] } },
-        { $group: { _id: "$orderStatus", count: { $sum: 1 } } },
-      ]),
+      canViewOrders || canViewDashboard
+        ? Order.aggregate([
+            { $match: { $or: [{ paymentStatus: "paid" }, { orderStatus: { $ne: "pending" } }] } },
+            { $group: { _id: "$orderStatus", count: { $sum: 1 } } },
+          ])
+        : Promise.resolve([]),
     ]);
 
     res.status(200).json({
@@ -131,9 +139,19 @@ export const getAdminInventory = async (req: AuthRequest, res: Response): Promis
   }
 };
 
-export const getAdminCounts = async (_req: AuthRequest, res: Response): Promise<void> => {
-  const [coupons, categories] = await Promise.all([Coupon.countDocuments(), Category.countDocuments()]);
-  res.status(200).json({ success: true, coupons, categories });
+export const getAdminCounts = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const isAdmin = req.user?.role === "admin";
+    const canViewProducts = isAdmin || Boolean(req.user?.permissions.includes("products"));
+    const [coupons, categories] = await Promise.all([
+      isAdmin ? Coupon.countDocuments() : Promise.resolve(0),
+      canViewProducts ? Category.countDocuments() : Promise.resolve(0),
+    ]);
+    res.status(200).json({ success: true, coupons, categories });
+  } catch (error) {
+    console.error("Admin Counts Error:", error);
+    res.status(500).json({ success: false, message: "Unable to load counts" });
+  }
 };
 
 export const getPerformanceAnalytics = async (_req: AuthRequest, res: Response): Promise<void> => {

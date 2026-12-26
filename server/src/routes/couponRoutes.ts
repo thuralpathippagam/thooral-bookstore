@@ -11,8 +11,15 @@ import {
 
 import { protect } from "../middleware/protect";
 import { admin } from "../middleware/admin";
+import { createRateLimiter } from "../middleware/rateLimit";
 
 const router = express.Router();
+
+const couponApplyLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: "Too many coupon attempts. Please try again in a few minutes.",
+});
 
 // ===============================
 // ADMIN
@@ -60,6 +67,7 @@ router.delete(
 router.post(
   "/apply",
   protect,
+  couponApplyLimiter,
   applyCoupon
 );
 

@@ -6,4 +6,4 @@ Disallow: /cart
 Disallow: /profile
 Disallow: /change-password
 
-Sitemap: https://book-store-umber-two.vercel.app/sitemap.xml
+Sitemap: https://thuralpathippagam.com/sitemap.xml
