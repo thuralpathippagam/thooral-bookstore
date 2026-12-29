@@ -2,6 +2,11 @@ import crypto from "crypto";
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import razorpay from "../config/razorpay";
+import {
+  finalizeBookOrderPayment,
+  markBookOrderPaymentFailed,
+  markBookOrderPaymentRefunded,
+} from "./orderController";
 import { AuthRequest } from "../middleware/protect";
 import Cart from "../models/Cart";
 import Membership from "../models/Membership";
@@ -390,10 +395,13 @@ export const handleRazorpayWebhook = async (req: Request, res: Response): Promis
       : Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body || {}));
 
     const expectedHex = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
+    const isHexSignature = /^[a-f0-9]{64}$/i.test(signature.trim());
     const expectedBuf = Buffer.from(expectedHex, "hex");
-    const receivedBuf = Buffer.from(signature, "hex");
+    const receivedBuf = isHexSignature ? Buffer.from(signature.trim(), "hex") : Buffer.alloc(0);
     const isValid =
-      expectedBuf.length === receivedBuf.length && crypto.timingSafeEqual(expectedBuf, receivedBuf);
+      isHexSignature &&
+      expectedBuf.length === receivedBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, receivedBuf);
 
     if (!isValid) {
       res.status(400).json({ success: false, message: "Invalid webhook signature" });
@@ -404,9 +412,19 @@ export const handleRazorpayWebhook = async (req: Request, res: Response): Promis
     const event: string = payload?.event || "";
     const paymentEntity = payload?.payload?.payment?.entity;
     const orderEntity = payload?.payload?.order?.entity;
+    const refundEntity = payload?.payload?.refund?.entity;
     const razorpayOrderId: string | undefined = paymentEntity?.order_id || orderEntity?.id;
-    const razorpayPaymentId: string | undefined = paymentEntity?.id;
+    const razorpayPaymentId: string | undefined = paymentEntity?.id || refundEntity?.payment_id;
     const eventId = req.get("x-razorpay-event-id") || `${event}:${razorpayPaymentId || razorpayOrderId || "unknown"}`;
+
+    if (event === "refund.processed") {
+      const refunded = await markBookOrderPaymentRefunded({
+        razorpayOrderId,
+        razorpayPaymentId,
+      });
+      res.status(200).json({ success: true, received: true, ...(refunded ? { type: "order" } : { ignored: true }) });
+      return;
+    }
 
     if (!razorpayOrderId) {
       res.status(200).json({ success: true, ignored: true });
@@ -414,31 +432,53 @@ export const handleRazorpayWebhook = async (req: Request, res: Response): Promis
     }
 
     const subscriptionPayment = await SubscriptionPayment.findOne({ razorpayOrderId }).lean();
-    if (!subscriptionPayment) {
-      // Not a membership order (could be a book order); acknowledge idempotently
-      res.status(200).json({ success: true, ignored: true });
-      return;
-    }
-
-    if (event === "payment.captured" || event === "order.paid") {
-      if (razorpayPaymentId) {
-        await activateMembershipFromPayment({
+    if (subscriptionPayment) {
+      if (event === "payment.captured" || event === "order.paid") {
+        if (razorpayPaymentId) {
+          await activateMembershipFromPayment({
+            razorpayOrderId,
+            razorpayPaymentId,
+            paymentMethod: paymentEntity?.method || "razorpay",
+            webhookEventId: eventId,
+          });
+        }
+      } else if (event === "payment.failed") {
+        await markMembershipPaymentFailed({
           razorpayOrderId,
           razorpayPaymentId,
-          paymentMethod: paymentEntity?.method || "razorpay",
+          reason: paymentEntity?.error_description || "Webhook reported payment failure",
           webhookEventId: eventId,
         });
       }
-    } else if (event === "payment.failed") {
-      await markMembershipPaymentFailed({
-        razorpayOrderId,
-        razorpayPaymentId,
-        reason: paymentEntity?.error_description || "Webhook reported payment failure",
-        webhookEventId: eventId,
-      });
+
+      res.status(200).json({ success: true, received: true, type: "membership" });
+      return;
     }
 
-    res.status(200).json({ success: true, received: true });
+    // Handle Book Order payments (fallback if customer closes browser before /api/orders/verify-payment)
+    if (event === "payment.captured" || event === "order.paid") {
+      if (razorpayPaymentId) {
+        const result = await finalizeBookOrderPayment({
+          razorpayOrderId,
+          razorpayPaymentId,
+        });
+        if (result.status === "not_found") {
+          res.status(200).json({ success: true, ignored: true });
+          return;
+        }
+        res.status(200).json({ success: true, received: true, type: "order", status: result.status });
+        return;
+      }
+    } else if (event === "payment.failed") {
+      const marked = await markBookOrderPaymentFailed({
+        razorpayOrderId,
+        razorpayPaymentId,
+      });
+      res.status(200).json({ success: true, received: true, ...(marked ? { type: "order" } : { ignored: true }) });
+      return;
+    }
+
+    res.status(200).json({ success: true, ignored: true });
   } catch (error) {
     console.error("Razorpay Webhook Error:", error);
     res.status(500).json({ success: false, message: "Webhook processing failed" });
